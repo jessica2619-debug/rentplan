@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Jaringan AON{% endblock %}
+{% block content %}
+
+<div class="page-head">
+    <div>
+        <span class="eyebrow">ACTIVITY ON NODE</span>
+        <h1>Jaringan AON</h1>
+        <p>Diagram hubungan ketergantungan antaraktivitas proyek.</p>
+    </div>
+</div>
+
+<div class="stats compact">
+    <div class="stat-card">
+        <span>Total Aktivitas</span>
+        <strong>{{ schedule|length }}</strong>
+        <small>Aktivitas proyek</small>
+    </div>
+    <div class="stat-card">
+        <span>Durasi Proyek</span>
+        <strong>{{ "%.1f"|format(duration) }} <i>hari</i></strong>
+        <small>Hasil perhitungan CPM</small>
+    </div>
+    <div class="stat-card">
+        <span>Jalur Kritis</span>
+        <strong>{{ critical|length }}</strong>
+        <small>Aktivitas kritis</small>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <div>
+            <h3>Diagram Activity on Node (AON)</h3>
+            <p>Setiap kotak menunjukkan aktivitas dan panah menunjukkan hubungan predecessor.</p>
+        </div>
+    </div>
+
+    <div class="aon-scroll">
+        {{ aon_diagram|safe }}
+    </div>
+
+    <div class="legend">
+        <span><i class="legend-red"></i> Aktivitas kritis</span>
+        <span><i class="legend-blue"></i> Aktivitas nonkritis</span>
+        <span>→ Hubungan ketergantungan aktivitas</span>
+    </div>
+</div>
+
+<div class="note">
+    <b>Durasi proyek:</b> {{ "%.1f"|format(duration) }} hari.
+    <br>
+    <b>Jalur kritis:</b> {{ critical|join(" → ") }}.
+</div>
+
+{% endblock %}

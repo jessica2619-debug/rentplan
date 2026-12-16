@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Simulasi Keterlambatan{% endblock %}
+{% macro cpm_table(rows) %}
+<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Aktivitas</th><th>D</th><th>ES</th><th>EF</th><th>LS</th><th>LF</th><th>Slack</th><th>Status</th></tr></thead><tbody>
+{% for a in rows %}<tr class="{{ 'critical-row' if a.critical else '' }}"><td><b>{{ a.activity_code }}</b></td><td>{{ a.activity_name }}</td><td>{{ "%.1f"|format(a.duration_cpm|float) }}</td><td>{{ "%.1f"|format(a.ES) }}</td><td>{{ "%.1f"|format(a.EF) }}</td><td>{{ "%.1f"|format(a.LS) }}</td><td>{{ "%.1f"|format(a.LF) }}</td><td>{{ "%.1f"|format(a.slack) }}</td><td>{% if a.critical %}<span class="pill red">Kritis</span>{% else %}<span class="pill green">Nonkritis</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endmacro %}
+{% macro pert_table(rows) %}
+<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Aktivitas</th><th>a</th><th>m</th><th>b</th><th>TE</th><th>Varians</th><th>Slack</th><th>Status</th></tr></thead><tbody>
+{% for a in rows %}<tr class="{{ 'critical-row' if a.critical else '' }}"><td><b>{{ a.activity_code }}</b></td><td>{{ a.activity_name }}</td><td>{{ "%.1f"|format(a.optimistic|float) }}</td><td>{{ "%.1f"|format(a.most_likely|float) }}</td><td>{{ "%.1f"|format(a.pessimistic|float) }}</td><td>{{ "%.2f"|format(a.te) }}</td><td>{{ "%.3f"|format(a.variance) }}</td><td>{{ "%.2f"|format(a.slack) }}</td><td>{% if a.critical %}<span class="pill red">Kritis</span>{% else %}<span class="pill green">Nonkritis</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endmacro %}
+{% macro gantt_chart(rows,total) %}
+<div class="sim-gantt">
+{% for a in rows %}
+<div class="sim-gantt-row">
+ <div class="sim-gantt-label"><b>{{ a.activity_code }}</b><span>{{ a.activity_name }}</span><small>{{ "%.1f"|format(a.ES) }} – {{ "%.1f"|format(a.EF) }}</small></div>
+ <div class="sim-gantt-track"><div class="sim-gantt-bar {{ 'bar-critical' if a.critical else '' }}" style="left:{{ (a.ES|float)/(total|float)*100 if total else 0 }}%;width:{{ (a.duration_cpm|float)/(total|float)*100 if total else 0 }}%"><small>{{ "%.1f"|format(a.duration_cpm|float) }} h</small></div></div>
+</div>
+{% endfor %}
+<div class="sim-gantt-axis"><span>0</span><span>{{ "%.1f"|format(total/4) }}</span><span>{{ "%.1f"|format(total/2) }}</span><span>{{ "%.1f"|format(total*3/4) }}</span><span>{{ "%.1f"|format(total) }}</span></div>
+</div>
+{% endmacro %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">WHAT-IF ANALYSIS</span><h1>Simulasi Keterlambatan</h1><p>Uji dampak ketika pengerjaan suatu aktivitas membutuhkan waktu lebih lama.</p></div></div>
+<div class="panel">
+<h3>Buat simulasi keterlambatan</h3>
+<p>Masukkan tambahan hari keterlambatan pada satu aktivitas. Durasi proyek, jalur kritis, CPM, PERT, diagram AON, dan Gantt akan dihitung ulang.</p>
+<form method="post" class="form-grid">
+<label>Aktivitas yang terlambat<select name="activity_code" required>{% for a in activities %}<option value="{{ a.activity_code }}">{{ a.activity_code }} — {{ a.activity_name }} ({{ a.duration_cpm }} hari)</option>{% endfor %}</select></label>
+<label>Tambahan keterlambatan (hari)<input type="number" min="0.5" step="0.5" name="delay_days" placeholder="Contoh: 2" required></label>
+<label>Keterangan (opsional)<input name="description" placeholder="Contoh: pengerjaan terlambat karena revisi"></label>
+<div class="form-action"><button class="btn">Jalankan simulasi</button></div>
+</form>
+<div class="hint">Asumsi PERT: tambahan keterlambatan ditambahkan ke nilai a, m, dan b pada aktivitas terpilih. Dengan begitu, estimasi PERT ikut dihitung ulang secara konsisten. Data aktivitas asli tidak diubah.</div>
+</div>
+
+{% if simulation_result %}
+<div class="sim-result-head"><div><span class="eyebrow">HASIL SIMULASI TERBARU</span><h2>Aktivitas {{ simulation_result.code }} terlambat {{ simulation_result.delay }} hari</h2><p>{{ simulation_result.description }}</p></div><span class="pill red">Simulasi selesai</span></div>
+<div class="stats">
+ <div class="stat-card"><span>Durasi CPM sebelum</span><strong>{{ "%.1f"|format(simulation_result.old_cd) }} <i>hari</i></strong></div>
+ <div class="stat-card"><span>Durasi CPM sesudah</span><strong>{{ "%.1f"|format(simulation_result.new_cd) }} <i>hari</i></strong></div>
+ <div class="stat-card"><span>Perubahan durasi CPM</span><strong>{{ "%+.1f"|format(simulation_result.new_cd-simulation_result.old_cd) }} <i>hari</i></strong></div>
+ <div class="stat-card"><span>Durasi PERT sesudah</span><strong>{{ "%.2f"|format(simulation_result.new_pd) }} <i>hari</i></strong></div>
+</div>
+<div class="panel"><h3>Ringkasan perubahan</h3>
+<div class="table-wrap"><table><thead><tr><th>Ukuran</th><th>Sebelum simulasi</th><th>Sesudah simulasi</th><th>Dampak</th></tr></thead><tbody>
+<tr><td>Durasi proyek CPM</td><td>{{ "%.2f"|format(simulation_result.old_cd) }} hari</td><td>{{ "%.2f"|format(simulation_result.new_cd) }} hari</td><td>{{ "%+.2f"|format(simulation_result.new_cd-simulation_result.old_cd) }} hari</td></tr>
+<tr><td>Jalur kritis CPM</td><td>{{ simulation_result.old_paths|join("; ") }}</td><td>{{ simulation_result.new_paths|join("; ") }}</td><td>Periksa perubahan aktivitas kritis</td></tr>
+<tr><td>Durasi harapan PERT</td><td>{{ "%.2f"|format(simulation_result.old_pd) }} hari</td><td>{{ "%.2f"|format(simulation_result.new_pd) }} hari</td><td>{{ "%+.2f"|format(simulation_result.new_pd-simulation_result.old_pd) }} hari</td></tr>
+<tr><td>Varians PERT</td><td>{{ "%.3f"|format(simulation_result.old_var) }}</td><td>{{ "%.3f"|format(simulation_result.new_var) }}</td><td>{{ "%+.3f"|format(simulation_result.new_var-simulation_result.old_var) }}</td></tr>
+<tr><td>Simpangan baku PERT</td><td>{{ "%.3f"|format(simulation_result.old_sd) }}</td><td>{{ "%.3f"|format(simulation_result.new_sd) }}</td><td>{{ "%+.3f"|format(simulation_result.new_sd-simulation_result.old_sd) }}</td></tr>
+<tr><td>Peluang selesai ≤ target {{ simulation_result.target }} hari</td><td>{{ "%.2f"|format(simulation_result.old_prob*100) }}%</td><td>{{ "%.2f"|format(simulation_result.new_prob*100) }}%</td><td>{{ "%+.2f"|format((simulation_result.new_prob-simulation_result.old_prob)*100) }} poin persentase</td></tr>
+</tbody></table></div></div>
+
+<div class="panel"><h3>Perubahan durasi aktivitas</h3><p>Tabel ini memperlihatkan data awal dan data sesudah keterlambatan dimasukkan.</p>
+<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Aktivitas</th><th>Predecessor</th><th>CPM awal</th><th>CPM sesudah</th><th>TE PERT awal</th><th>TE PERT sesudah</th></tr></thead><tbody>
+{% for old in simulation_result.old_cpm %}{% set new = simulation_result.new_cpm[loop.index0] %}
+<tr class="{{ 'critical-row' if new.critical else '' }}"><td><b>{{ old.activity_code }}</b></td><td>{{ old.activity_name }}</td><td>{{ old.predecessors }}</td><td>{{ "%.1f"|format(old.duration_cpm|float) }}</td><td>{{ "%.1f"|format(new.duration_cpm|float) }}</td><td>{{ "%.2f"|format(simulation_result.old_pert[loop.index0].te) }}</td><td>{{ "%.2f"|format(simulation_result.new_pert[loop.index0].te) }}</td></tr>
+{% endfor %}</tbody></table></div></div>
+
+<div class="panel" id="diagram-aon"><h3>Diagram AON sebelum simulasi</h3><p>Merah menunjukkan aktivitas kritis. Setiap kotak menampilkan kode, durasi, ES, dan EF.</p><div class="aon-scroll">{{ simulation_result.aon_before|safe }}</div><p class="hint">Jalur kritis: {{ simulation_result.old_paths|join("; ") }}</p></div>
+<div class="panel"><h3>Diagram AON sesudah simulasi</h3><p>Diagram jaringan setelah tambahan keterlambatan diterapkan.</p><div class="aon-scroll">{{ simulation_result.aon_after|safe }}</div><p class="hint">Jalur kritis: {{ simulation_result.new_paths|join("; ") }}</p></div>
+
+<div class="panel"><h3>Perhitungan CPM sebelum simulasi</h3><p>Forward pass dan backward pass berdasarkan durasi awal.</p>{{ cpm_table(simulation_result.old_cpm) }}<div class="note">Durasi awal {{ "%.2f"|format(simulation_result.old_cd) }} hari. Jalur kritis: {{ simulation_result.old_paths|join("; ") }}.</div></div>
+<div class="panel"><h3>Perhitungan CPM sesudah simulasi</h3><p>Perhitungan CPM dihitung ulang setelah aktivitas {{ simulation_result.code }} ditambah {{ simulation_result.delay }} hari.</p>{{ cpm_table(simulation_result.new_cpm) }}<div class="note">Durasi sesudah simulasi {{ "%.2f"|format(simulation_result.new_cd) }} hari. Jalur kritis: {{ simulation_result.new_paths|join("; ") }}.</div></div>
+
+<div class="panel"><h3>Perhitungan PERT sebelum simulasi</h3><p>TE = (a + 4m + b)/6 dan varians = ((b − a)/6)².</p>{{ pert_table(simulation_result.old_pert) }}<div class="note">Expected duration {{ "%.2f"|format(simulation_result.old_pd) }} hari; varians {{ "%.3f"|format(simulation_result.old_var) }}; simpangan baku {{ "%.3f"|format(simulation_result.old_sd) }}.</div></div>
+<div class="panel"><h3>Perhitungan PERT sesudah simulasi</h3><p>Estimasi a, m, dan b aktivitas yang terlambat sudah disesuaikan, lalu seluruh jaringan PERT dihitung ulang.</p>{{ pert_table(simulation_result.new_pert) }}<div class="note">Expected duration {{ "%.2f"|format(simulation_result.new_pd) }} hari; varians {{ "%.3f"|format(simulation_result.new_var) }}; simpangan baku {{ "%.3f"|format(simulation_result.new_sd) }}. Peluang selesai paling lambat {{ simulation_result.target }} hari: {{ "%.2f"|format(simulation_result.new_prob*100) }}%.</div></div>
+
+<div class="panel"><h3>Gantt Chart sebelum simulasi</h3><p>Jadwal awal berdasarkan ES, EF, dan durasi CPM.</p>{{ gantt_chart(simulation_result.old_cpm,simulation_result.old_cd) }}</div>
+<div class="panel"><h3>Gantt Chart sesudah simulasi</h3><p>Jadwal setelah aktivitas {{ simulation_result.code }} mengalami keterlambatan.</p>{{ gantt_chart(simulation_result.new_cpm,simulation_result.new_cd) }}</div>
+{% endif %}
+
+<div class="panel"><h3>Riwayat simulasi</h3>{% if scenarios %}<div class="table-wrap"><table><thead><tr><th>Skenario</th><th>Aktivitas</th><th>Durasi awal</th><th>Durasi sesudah</th><th>Durasi proyek</th><th>Jalur kritis CPM</th></tr></thead><tbody>{% for s in scenarios %}<tr><td>{{ s.scenario_name }}<small class="subline">{{ s.description }}</small></td><td>{{ s.activity_code }}</td><td>{{ s.original_duration }}</td><td>{{ s.new_duration }}</td><td>{{ s.project_duration }}</td><td>{{ s.critical_path }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">Belum ada simulasi.</div>{% endif %}</div>
+{% endblock %}

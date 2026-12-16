@@ -1,0 +1,21 @@
+﻿venv/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.backup*
+instance/
+.pytest_cache/
+.DS_Store
+
+# Database backup dan file migrasi sementara
+*.sql
+buat_database_cloud.py
+migrasi_ke_tidb.py
+periksa_database_lokal.py
+periksa_struktur.py
+
+# File cadangan aplikasi
+*.before_cloud

@@ -1,0 +1,53 @@
+
+{% extends "base.html" %}
+
+{% block title %}Gantt{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">PROJECT TIMELINE</span>
+        <h1>Gantt Chart</h1>
+        <p>Jadwal berdasarkan ES dan EF CPM.</p>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="gantt-head">
+        <span>Aktivitas</span>
+        <span>Hari kerja</span>
+    </div>
+
+    {% for a in schedule %}
+    <div class="gantt-row">
+        <div class="gantt-name">
+            <b>{{ a.activity_code }}</b>
+            <span>{{ a.activity_name }}</span>
+            <small>{{ "%.0f"|format(a.ES) }} - {{ "%.0f"|format(a.EF) }}</small>
+        </div>
+
+        <div class="gantt-track">
+            <div
+                class="gantt-bar {{ 'bar-critical' if a.critical else '' }}"
+                style="left:{{ (a.ES|float)/(duration|float)*100 if duration else 0 }}%; width:{{ (a.duration_cpm|float)/(duration|float)*100 if duration else 0 }}%"
+            >
+                <span>{{ a.duration_cpm }}h</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="gantt-axis">
+        <span>0</span>
+        <span>{{ "%.0f"|format(duration|float/4) }}</span>
+        <span>{{ "%.0f"|format(duration|float/2) }}</span>
+        <span>{{ "%.0f"|format(duration|float*3/4) }}</span>
+        <span>{{ "%.0f"|format(duration|float) }}</span>
+    </div>
+
+    <div class="legend">
+        <span><i class="legend-red"></i> Kritis</span>
+        <span><i class="legend-blue"></i> Nonkritis</span>
+    </div>
+</div>
+{% endblock %}
